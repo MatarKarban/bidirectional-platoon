@@ -16,7 +16,8 @@ class MotorTester(Node):
         self.declare_parameter('max_power_limit', 0.40) 
         self.power_limit = self.get_parameter('max_power_limit').get_parameter_value().double_value
 
-        self.maxpwm = 1650  # Max pulse width for ESC
+        self.declare_parameter('max_pwm', 1650)
+        self.maxpwm = self.get_parameter('max_pwm').get_parameter_value().integer_value
 
         self.get_logger().info(f"Initializing Motor Driver on GPIO {self.pin}...")
 

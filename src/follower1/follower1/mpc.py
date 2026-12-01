@@ -167,6 +167,11 @@ class PlatoonMPCNode(Node):
         self.dt = self.get_parameter('dt').value
         self.throttle_offset = self.get_parameter('throttle_offset').value
         self.friction_deadband = self.get_parameter('friction_deadband').value
+        
+        self.declare_parameter('max_throttle', 0.50)
+        self.declare_parameter('start_throttle_max', 0.60)
+        self.max_throttle = self.get_parameter('max_throttle').value
+        self.start_throttle_max = self.get_parameter('start_throttle_max').value
 
         # --- MPC Controller ---
         self.mpc = MPCFollowerQP(
@@ -245,10 +250,10 @@ class PlatoonMPCNode(Node):
         # 3. Apply Deadband 
         compensated_cmd = 0.0
         if not (self.current_velocity == 0.0):
-            compensated_cmd = min(u_cmd, 0.5) 
+            compensated_cmd = min(u_cmd, self.max_throttle) 
         elif u_cmd > 0.01:
             compensated_cmd = u_cmd + self.friction_deadband
-            compensated_cmd = min(0.60, compensated_cmd)    
+            compensated_cmd = min(self.start_throttle_max, compensated_cmd)    
         else:
             # Coasting (No brakes) - Set to Neutral
             compensated_cmd = 0.0

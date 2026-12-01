@@ -22,6 +22,7 @@ def generate_launch_description():
         executable='mpc',
         name='mpc',
         output='screen',
+        parameters=[{'max_throttle': 0.60, 'start_throttle_max': 0.65}],   # 1500 + 0.60*0.40*500 = 1620 us
         # remappings=[                  # (Optional) Remap topics if necessary
         #     ('/old_topic', '/new_topic')
         # ]
@@ -32,6 +33,7 @@ def generate_launch_description():
         executable='motor_driver',
         name='motor_driver',
         output='screen',
+        parameters=[{'max_power_limit': 0.40, 'max_pwm': 1650}],
         # remappings=[                  # (Optional) Remap topics if necessary
         #     ('/old_topic', '/new_topic')
         # ]
