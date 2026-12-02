@@ -43,15 +43,19 @@ class JoystickController(Node):
     def listener_callback(self, msg):
         # --- 1. SERVO CONTROL (Left Stick L/R) ---
         if len(msg.axes) > 0:
-            # Add a negative sign here to invert the input
-            axis_val = msg.axes[0] 
-            
-            if abs(axis_val) > 0.05: 
-                angle_range = self.max_servo_angle - self.min_servo_angle
-                self.current_angle = self.min_servo_angle + (angle_range * (axis_val + 1) / 2)
+            axis_val = msg.axes[0]
+            deadzone = 0.12
+            mid = (self.min_servo_angle + self.max_servo_angle) / 2
+            half = (self.max_servo_angle - self.min_servo_angle) / 2
+
+            if abs(axis_val) > deadzone:
+                # rescale so steering starts smoothly just outside the deadzone
+                x = (abs(axis_val) - deadzone) / (1 - deadzone)
+                x = x ** 1.5                      # finer control near the centre
+                self.current_angle = mid + half * x * (1 if axis_val > 0 else -1)
             else:
-                self.current_angle = (self.min_servo_angle + self.max_servo_angle) / 2
-            
+                self.current_angle = mid
+
             servo_msg = Float32()
             servo_msg.data = float(self.current_angle)
             self.servo_publisher.publish(servo_msg)
