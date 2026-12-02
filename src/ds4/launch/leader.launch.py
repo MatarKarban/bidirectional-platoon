@@ -32,7 +32,7 @@ def generate_launch_description():
         executable='servo_driver',
         name='servo_driver',
         output='screen',
-        parameters=[{'middle_offset': 0.0}],
+        parameters=[{'middle_offset': -3.0}],
         # remappings=[                  # (Optional) Remap topics if necessary
         #     ('/old_topic', '/new_topic')
         # ]
