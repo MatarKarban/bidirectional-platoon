@@ -42,7 +42,7 @@ def generate_launch_description():
         executable='motor_driver',
         name='motor_driver',
         output='screen',
-        parameters=[{'max_power': 0.15}]
+        parameters=[{'max_power': 0.10}]
         # remappings=[                  # (Optional) Remap topics if necessary
         #     ('/old_topic', '/new_topic')
         # ]
