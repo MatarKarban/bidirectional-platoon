@@ -7,9 +7,9 @@ Logs:   time, throttle, encoder speed, encoder ticks, front sonar distance
         to a CSV file that identify_vehicle.m reads.
 
 Run on the car (no colcon build needed), with these nodes running first:
-    ros2 run follower1 motor_driver
-    ros2 run follower1 speed
-    ros2 run follower1 distance3
+    ros2 run follower motor_driver --ros-args -r __ns:=/follower1
+    ros2 run follower speed        --ros-args -r __ns:=/follower1
+    ros2 run follower distance3    --ros-args -r __ns:=/follower1
 Do NOT run the mpc / controller node at the same time.
 
 Example:
@@ -42,7 +42,7 @@ class StepTest(Node):
         self.create_subscription(Float32, f'{car}/encoder_speed_mps', self.cb_speed, 10)
         self.create_subscription(Int32, f'{car}/encoder_ticks', self.cb_ticks, 10)
         if not a.no_sonar:
-            self.create_subscription(Range, f'{car}/sonar_dist', self.cb_sonar, 10)
+            self.create_subscription(Range, f'{car}/{a.sonar_topic}', self.cb_sonar, 10)
 
         self.v = float('nan')
         self.ticks = -1
@@ -113,6 +113,8 @@ def main():
     p.add_argument('--rate', type=float, default=50.0, help='log/command rate [Hz]')
     p.add_argument('--stop_dist', type=float, default=0.60, help='safety stop [m]')
     p.add_argument('--no_sonar', action='store_true', help='car has no front sonar')
+    p.add_argument('--sonar_topic', default='sonar_center',
+                   help="sonar topic: 'sonar_center' (centre sensor only) or 'sonar_dist' (min of 3)")
     p.add_argument('--out', default='', help='CSV file name')
     a = p.parse_args()
 

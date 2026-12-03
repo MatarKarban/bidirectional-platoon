@@ -45,7 +45,9 @@ class MultiUltrasonicNode(Node):
         # --- Publisher Setup ---
         # Publishes the SMALLEST distance found for PID control
         self.publisher_ = self.create_publisher(Range, 'sonar_dist', 10)
+        self.pub_center = self.create_publisher(Range, 'sonar_center', 10)
         self.pub_controller = self.create_publisher(Float32, 'state', 10)
+
         
         # --- Timer Setup ---
         # 10 Hz = 0.1 seconds period
@@ -82,7 +84,7 @@ class MultiUltrasonicNode(Node):
         # Wait for Echo to go LOW
         while GPIO.input(echo_pin) == 1:
             stop_time = time.time()
-            if stop_time - start_time > 0.015: # Timeout if echo too long (> 6m)
+            if stop_time - start_time > 0.025: # Timeout if echo too long (> 4m)
                 return -1.0
 
         # Calculate distance
@@ -102,6 +104,17 @@ class MultiUltrasonicNode(Node):
         time.sleep(0.005)
         
         dist_r = self.measure_single_sensor(self.gpio_trig_r, self.gpio_echo_r)
+
+        if dist_c > 0:
+            msg_c = Range()
+            msg_c.header.stamp = self.get_clock().now().to_msg()
+            msg_c.header.frame_id = "ultrasonic_center"
+            msg_c.radiation_type = Range.ULTRASOUND
+            msg_c.field_of_view = self.fov
+            msg_c.min_range = self.min_range
+            msg_c.max_range = self.max_range
+            msg_c.range = dist_c
+            self.pub_center.publish(msg_c)
 
         # 1. Log all distances on one line
         # Helper string for logging (shows -1 as "Err")
