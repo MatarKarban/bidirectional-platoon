@@ -4,8 +4,8 @@
 /**:
   ros__parameters:
     # ---- vehicle model (throttle = value on <car>/motor_throttle) ----
-    K: 2.5            # m/s per unit throttle above dead zone
-    tau: 0.30         # s, time constant when driving
+    K: 2.8            # m/s per unit throttle above dead zone
+    tau: 0.35         # s, time constant when driving
     u_dead: 0.10      # throttle where the car stops moving (rolling)
     u_start: 0.50     # throttle needed to start from standstill
     u_max: 0.48       # max throttle (follower speed limit)
@@ -19,7 +19,7 @@
     h: 0.40           # s, time headway: desired gap = d_ref + h * v (own speed)
                       #    raised automatically to tau_coast - tau_coast_front + 0.25 if larger
     d_safe: 0.15      # m, minimum gap (soft constraint)
-    d_crit: 0.04      # m, emergency stop
+    d_crit: 0.08      # m, emergency stop
     q: 100.0          # gap error weight
     wv: 10.0          # velocity difference weight
     hp: 0.5           # SPAV velocity asymmetry (only used with a rear sensor)
