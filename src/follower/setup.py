@@ -11,6 +11,7 @@ setup(
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
         ('share/' + package_name + '/launch', ['launch/follower.launch.py']),
+        ('share/' + package_name + '/config', ['config/mpc2.yaml']),
 
     ],
     install_requires=['setuptools'],
@@ -34,6 +35,7 @@ setup(
             'motor_teleop = follower.motor_teleop:main',
             'motor_test = follower.motor_test:main',
             'mpc = follower.mpc:main',
+            'mpc2 = follower.mpc2:main',
             'camera = follower.camera:main',
             'pixy2_driver = follower.pixy2_driver:main',
             'speed = follower.speed:main',

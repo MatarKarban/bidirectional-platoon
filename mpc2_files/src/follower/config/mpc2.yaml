@@ -1,0 +1,32 @@
+# Parameters for the MPC2 follower controller (mpc2.py).
+# Estimated values - replace K, tau, u_dead, u_start with your step-test results.
+# Keep in sync with default_params() in platoon_mpc_sim.m.
+/**:
+  ros__parameters:
+    # ---- vehicle model (throttle = value on <car>/motor_throttle) ----
+    K: 2.5            # m/s per unit throttle above dead zone
+    tau: 0.35         # s, time constant when driving
+    u_dead: 0.20      # throttle where the car stops moving (rolling)
+    u_start: 0.30     # throttle needed to start from standstill
+    u_max: 0.48       # max throttle (follower speed limit)
+
+    # ---- MPC ----
+    Ts: 0.10          # s, sample time (sonar runs at ~10 Hz)
+    Np: 20            # horizon steps (2.0 s)
+    d_ref: 0.30       # m, desired gap at standstill
+    h: 0.40           # s, time headway: desired gap = d_ref + h * v_front
+    d_safe: 0.15      # m, minimum gap (soft constraint)
+    d_crit: 0.08      # m, emergency stop
+    q: 200.0          # gap error weight
+    wv: 10.0          # velocity difference weight
+    hp: 0.5           # SPAV velocity asymmetry (only used with a rear sensor)
+    rho: 2.0          # throttle weight
+    sig: 50.0         # throttle change weight
+    dw_max: 0.08      # max throttle increase per sample
+
+    # ---- sensors ----
+    sens_sigma: 0.015 # m, sonar noise
+    front_topic: sonar_dist   # or sonar_center
+    rear_topic: ''            # e.g. sonar_rear when a rear sensor is mounted
+    speed_topic: encoder_speed_mps
+    sensor_timeout: 0.5       # s without sonar -> throttle 0
