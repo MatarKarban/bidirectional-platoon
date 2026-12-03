@@ -7,7 +7,7 @@
     K: 3.0            # m/s per unit throttle above dead zone
     tau: 0.35         # s, time constant when driving
     u_dead: 0.20      # throttle where the car stops moving (rolling)
-    u_start: 0.30     # throttle needed to start from standstill
+    u_start: 0.33     # throttle needed to start from standstill
     u_max: 0.45       # max throttle (follower speed limit)
     tau_coast: 1.0        # s, how fast THIS car slows down with no throttle (no brakes)
     tau_coast_front: 0.8  # s, same for the car in front (leader / follower 1)
