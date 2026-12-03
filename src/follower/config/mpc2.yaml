@@ -19,8 +19,8 @@
     h: 0.40           # s, time headway: desired gap = d_ref + h * v (own speed)
                       #    raised automatically to tau_coast - tau_coast_front + 0.25 if larger
     d_safe: 0.15      # m, minimum gap (soft constraint)
-    d_crit: 0.08      # m, emergency stop
-    q: 100.0          # gap error weight
+    d_crit: 0.04      # m, emergency stop
+    q: 200.0          # gap error weight
     wv: 10.0          # velocity difference weight
     hp: 0.5           # SPAV velocity asymmetry (only used with a rear sensor)
     rho: 2.0          # throttle weight
@@ -28,7 +28,7 @@
     dw_max: 0.04      # max throttle increase per sample
 
     # ---- sensors ----
-    sens_sigma: 0.015 # m, sonar noise
+    sens_sigma: 0.010 # m, sonar noise
     Lv: 0.35          # speed observer: trust in encoder (0..1)
     Ld: 0.05          # model-error estimator gain
     front_topic: sonar_dist   # or sonar_center
