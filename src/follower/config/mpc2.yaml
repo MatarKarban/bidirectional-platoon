@@ -13,8 +13,8 @@
     tau_coast_front: 0.8  # s, same for the car in front (leader / follower 1)
 
     # ---- MPC ----
-    Ts: 0.10          # s, sample time (sonar runs at ~10 Hz)
-    Np: 20            # horizon steps (2.0 s)
+    Ts: 0.05          # s, sample time (sonar runs at ~10 Hz)
+    Np: 30            # horizon steps (2.0 s)
     d_ref: 0.30       # m, desired gap at standstill
     h: 0.40           # s, time headway: desired gap = d_ref + h * v (own speed)
                       #    raised automatically to tau_coast - tau_coast_front + 0.25 if larger
@@ -24,7 +24,7 @@
     wv: 10.0          # velocity difference weight
     hp: 0.5           # SPAV velocity asymmetry (only used with a rear sensor)
     rho: 2.0          # throttle weight
-    sig: 150.0         # throttle change weight
+    sig: 100.0         # throttle change weight
     dw_max: 0.04      # max throttle increase per sample
 
     # ---- sensors ----
