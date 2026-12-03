@@ -16,9 +16,9 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='tobbe',
-    maintainer_email='thorgrentobias@gmail.com',
-    description='TODO: Package description',
+    maintainer='alexey',
+    maintainer_email='alexey.a.shiryaev@gmail.com',
+    description='Follower car MPC controller',
     license='Apache-2.0',
     extras_require={
         'test': [
