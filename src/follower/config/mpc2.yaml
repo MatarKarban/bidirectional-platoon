@@ -4,7 +4,7 @@
 /**:
   ros__parameters:
     # ---- vehicle model (throttle = value on <car>/motor_throttle) ----
-    K: 3.2            # m/s per unit throttle above dead zone
+    K: 3.0            # m/s per unit throttle above dead zone
     tau: 0.35         # s, time constant when driving
     u_dead: 0.10      # throttle where the car stops moving (rolling)
     u_start: 0.50     # throttle needed to start from standstill
