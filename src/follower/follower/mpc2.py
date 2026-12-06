@@ -38,34 +38,38 @@ SOLVER = 'IPM (built-in)'
 # ---------------------------------------------------------------------------
 DEFAULTS = dict(
     # model (throttle u = value on <car>/motor_throttle, 0..1)
-    K=2.5,               # steady-state speed per unit throttle above dead zone [m/s]
+    K=3.0,               # steady-state speed per unit throttle above dead zone [m/s]
     tau=0.35,            # time constant when driving [s]
     u_dead=0.20,         # throttle below which the car does not move (rolling)
-    u_start=0.30,        # minimum throttle to start from standstill (static friction)
-    u_max=0.48,          # max throttle sent (keep = max_throttle used for the leader margin)
+    u_start=0.33,        # minimum throttle to start from standstill (static friction)
+    u_max=0.50,          # max throttle sent (keep = max_throttle used for the leader margin)
     # MPC
     Ts=0.10,             # sample time [s]
     Np=20,               # horizon (2.0 s)
     d_ref=0.30,          # desired gap at standstill [m]
     h=0.40,              # time headway [s]: desired gap = d_ref + h*v (own speed)
-    d_safe=0.15,         # minimum gap (soft constraint) [m]
+    d_safe=0.18,         # minimum gap (soft constraint) [m]
     d_crit=0.08,         # emergency stop [m]
-    q=200.0,             # gap error weight (front and rear equal)
-    wv=10.0,             # velocity difference weight
+    q=100.0,             # gap error weight (front and rear equal)
+    wv=20.0,             # velocity difference weight
     hp=0.5,              # velocity asymmetry (SPAV)
-    rho=2.0,             # throttle deviation from steady state
-    sig=50.0,            # throttle change weight
-    dw_max=0.08,         # max throttle increase per sample (decrease is free)
+    rho=5.0,             # throttle deviation from steady state
+    sig=150.0,            # throttle change weight
+    dw_max=0.03,         # max throttle increase per sample (decrease is free)
     mu_f=1e5,            # slack weight front
     mu_r=1e3,            # slack weight rear
-    Lv=0.35,             # speed observer gain (trust in encoder per sample)
+    Lv=0.20,             # speed observer gain (trust in encoder per sample)
     Ld=0.05,             # disturbance (model error) estimator gain
     d_max=0.10,          # limit of disturbance estimate [m/s per sample]
-    tau_coast=0.9,       # own coasting time constant [s] (no brakes)
+    tau_coast=1.0,       # own coasting time constant [s] (no brakes)
     tau_coast_front=0.8, # coasting time constant of the car in front [s]
     stop_margin=0.03,    # extra margin in the stopping check [m]
+    start_margin=0.08,   # standing still: only start if gap > desired gap + this [m]
+    use_brake=False,      # brake with the ESC (reverse signal) near the hard limit
+    d_brake=0.12,        # brake if the gap gets smaller than this while moving [m]
+    brake_level=0.5,     # reverse command while braking (0..1, scaled by motor_driver)
     # estimation
-    sens_sigma=0.015,    # sonar noise std [m]
+    sens_sigma=0.010,    # sonar noise std [m]
     kf_q_vrel=1.0,       # process noise for relative velocity
     gate=0.30,           # reject sonar jumps larger than this [m]
     v_stand=0.05,        # below this speed the car is considered standing [m/s]
@@ -331,13 +335,27 @@ class PlatoonMPC:
             w, slack = 0.0, float('nan')
 
         reason = 'ok' if ok else 'qp_failed'
+        # Standing still: do not creep forward for a small gap error, the
+        # start-up kick (u_start) would push the car too close.
+        gap_ref = p['d_ref'] + p['h_eff'] * v
+        if v < p['v_stand'] and df < gap_ref + p['start_margin']:
+            w, reason = 0.0, 'hold'
         # Stopping check: if the car in front coasted to a stop right now,
         # could we still stop (by coasting) before d_safe? If not: cut throttle.
         stop_need = v * p['tau_coast'] - vf * p['tau_coast_front'] + p['stop_margin']
+        brake = 0.0
         if df - p['d_safe'] < stop_need:
             w, reason = 0.0, 'stop_check'
+            if p['use_brake'] and v > 0.05 and df - p['d_safe'] < stop_need - 0.05:
+                brake, reason = p['brake_level'], 'brake'      # coasting is not enough
+        if df < p['d_brake'] and v > 0.03:
+            w = 0.0
+            if p['use_brake']:
+                brake, reason = p['brake_level'], 'brake'
         if df < p['d_crit']:
             w, reason = 0.0, 'emergency'
+            if p['use_brake'] and v > 0.03:
+                brake = p['brake_level']
 
         self.wprev = w
         self.vpred = a * v + b * w + self.dhat     # predicted speed at next sample
@@ -351,7 +369,7 @@ class PlatoonMPC:
         else:
             u = 0.0
 
-        self.last = dict(reason=reason, gap=df, vrel=vrel_f, v=v, v_enc=v_enc, vf=vf, u=u, w=w,
+        self.last = dict(reason=reason, gap=df, vrel=vrel_f, v=v, v_enc=v_enc, vf=vf, u=u, w=w, brake=brake,
                          slack=slack, dhat=self.dhat, solve_ms=solve_ms,
                          gap_ref=p['d_ref'] + p['h_eff'] * v,
                          gap_rear=dr if rear_ok else float('nan'))
@@ -377,6 +395,9 @@ def main(args=None):
             self.declare_parameter('rear_topic', '')          # '' = no rear sensor
             self.declare_parameter('speed_topic', 'encoder_speed_mps')
             self.declare_parameter('sensor_timeout', 0.5)
+            # sonar reading minus this = real bumper-to-car gap (sensors sit behind the bumper?)
+            self.declare_parameter('sensor_offset', 0.0)
+            self.offset = self.get_parameter('sensor_offset').value
             params = {k: self.get_parameter(k).value for k in DEFAULTS}
             params['Np'] = int(params['Np'])
             rear_topic = self.get_parameter('rear_topic').value
@@ -404,13 +425,15 @@ def main(args=None):
             self.create_subscription(Float32, self.get_parameter('speed_topic').value,
                                      self.cb_speed, 10)
             self.pub_u = self.create_publisher(Float32, 'motor_throttle', 10)
+            self.pub_rev = self.create_publisher(Float32, 'motor_reverse', 10)
             self.pub_dbg = self.create_publisher(Float32MultiArray, 'mpc_debug', 10)
             self.create_timer(params['Ts'], self.tick)
             self.n = 0
 
         def cb_front(self, m):
             if m.range > 0.0:
-                self.front, self.front_t, self.front_new = float(m.range), time.monotonic(), True
+                self.front = float(m.range) - self.offset
+                self.front_t, self.front_new = time.monotonic(), True
 
         def cb_rear(self, m):
             if m.range > 0.0:
@@ -430,10 +453,10 @@ def main(args=None):
             rear = self.rear if (self.rear is not None and now - self.rear_t < self.timeout) else None
             u, info = self.ctrl.step(self.v, self.front, rear, self.front_new, self.rear_new)
             self.front_new = self.rear_new = False
-            self.publish(u)
+            self.publish(u, info.get('brake', 0.0))
             dbg = Float32MultiArray()
             dbg.data = [float(info.get(k, float('nan'))) for k in
-                        ('gap', 'gap_ref', 'vrel', 'v', 'vf', 'u', 'slack', 'dhat', 'solve_ms', 'gap_rear')]
+                        ('gap', 'gap_ref', 'vrel', 'v', 'vf', 'u', 'slack', 'dhat', 'solve_ms', 'gap_rear', 'brake')]
             self.pub_dbg.publish(dbg)
             if self.n % 10 == 0:
                 self.get_logger().info(
@@ -442,7 +465,8 @@ def main(args=None):
                     f"{info.get('solve_ms', 0):.1f} ms  {info.get('reason', '')}")
             self.n += 1
 
-        def publish(self, u):
+        def publish(self, u, brake=0.0):
+            self.pub_rev.publish(Float32(data=float(brake)))
             self.pub_u.publish(Float32(data=float(u)))
 
     # Keep ROS alive on Ctrl+C so that throttle 0 can still be sent

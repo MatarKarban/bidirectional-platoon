@@ -1,37 +1,43 @@
 # Parameters for the MPC2 follower controller (mpc2.py).
-# Estimated values - replace K, tau, u_dead, u_start with your step-test results.
-# Keep in sync with default_params() in platoon_mpc_sim.m.
+# Tuned for smooth driving. Replace K, tau, u_dead, u_start, tau_coast with
+# your step-test results when you have them.
 /**:
   ros__parameters:
     # ---- vehicle model (throttle = value on <car>/motor_throttle) ----
-    K: 3.0            # m/s per unit throttle above dead zone
-    tau: 0.35         # s, time constant when driving
-    u_dead: 0.20      # throttle where the car stops moving (rolling)
-    u_start: 0.33     # throttle needed to start from standstill
-    u_max: 0.55       # max throttle (follower speed limit) FÖR SNABBT
-    tau_coast: 1.0        # s, how fast THIS car slows down with no throttle (no brakes)
-    tau_coast_front: 0.8  # s, same for the car in front (leader / follower 1)
+    K: 3.0                # m/s per unit throttle above dead zone
+    tau: 0.35             # s, time constant when driving
+    u_dead: 0.20          # throttle where the car stops moving (rolling)
+    u_start: 0.33         # throttle needed to start from standstill (must be < u_max)
+    u_max: 0.50           # max throttle = follower top speed (must beat the leader's top speed)
+    tau_coast: 1.0        # s, how fast THIS car slows down with no throttle
+    tau_coast_front: 0.8  # s, same for the car in front
 
     # ---- MPC ----
-    Ts: 0.05          # s, sample time (sonar runs at ~10 Hz)
-    Np: 30            # horizon steps (2.0 s)
-    d_ref: 0.30       # m, desired gap at standstill
-    h: 0.40           # s, time headway: desired gap = d_ref + h * v (own speed)
-                      #    raised automatically to tau_coast - tau_coast_front + 0.25 if larger
-    d_safe: 0.22      # m, minimum gap (soft constraint)
-    d_crit: 0.08      # m, emergency stop
-    q: 200.0          # gap error weight
-    wv: 10.0          # velocity difference weight
-    hp: 0.5           # SPAV velocity asymmetry (only used with a rear sensor)
-    rho: 2.0          # throttle weight
-    sig: 100.0         # throttle change weight
-    dw_max: 0.04      # max throttle increase per sample
+    Ts: 0.10              # s, sample time = sonar rate (~10 Hz)
+    Np: 20                # horizon steps (2.0 s)
+    d_ref: 0.30           # m, desired gap at standstill
+    h: 0.40               # s, time headway: desired gap = d_ref + h * v (own speed)
+    d_safe: 0.18          # m, minimum gap (soft constraint)
+    d_crit: 0.08          # m, emergency stop (throttle cut)
+    q: 100.0              # gap error weight (lower = calmer)
+    wv: 20.0              # velocity difference weight (higher = more damping)
+    hp: 0.5               # SPAV asymmetry (only with a rear sensor)
+    rho: 5.0              # stay close to the throttle that holds the leader's speed
+    sig: 150.0            # throttle change weight (higher = smoother)
+    dw_max: 0.03          # max throttle increase per sample
+    start_margin: 0.08    # m, standing still: start only if gap > desired + this
 
-    # ---- sensors ----
-    sens_sigma: 0.010 # m, sonar noise
-    Lv: 0.35          # speed observer: trust in encoder (0..1)
-    Ld: 0.05          # model-error estimator gain
-    front_topic: sonar_dist   # or sonar_center
-    rear_topic: ''            # e.g. sonar_rear when a rear sensor is mounted
+    # ---- braking with the ESC (reverse signal) ----
+    use_brake: false      # turn on when driving is smooth and the brake test passed
+    d_brake: 0.12         # m, brake if the gap gets smaller than this while moving
+    brake_level: 0.5      # reverse command while braking (0..1)
+
+    # ---- sensors and estimation ----
+    sens_sigma: 0.010     # m, sonar noise
+    Lv: 0.20              # speed observer: trust in encoder (lower = smoother)
+    Ld: 0.05              # model-error estimator gain
+    front_topic: sonar_dist
+    rear_topic: ''
     speed_topic: encoder_speed_mps
-    sensor_timeout: 0.5       # s without sonar -> throttle 0
+    sensor_timeout: 0.5   # s without sonar -> throttle 0
+    sensor_offset: 0.0    # m, sonar reading minus this = real gap
