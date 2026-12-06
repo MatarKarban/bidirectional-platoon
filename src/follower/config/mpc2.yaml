@@ -25,7 +25,8 @@
     rho: 5.0              # stay close to the throttle that holds the leader's speed
     sig: 150.0            # throttle change weight (higher = smoother)
     dw_max: 0.03          # max throttle increase per sample
-    start_margin: 0.08    # m, standing still: start only if gap > desired + this
+    start_margin: 0.04    # m, standing still: start only if gap > desired + this
+    
 
     # ---- braking with the ESC (reverse signal) ----
     use_brake: false      # turn on when driving is smooth and the brake test passed
@@ -41,3 +42,4 @@
     speed_topic: encoder_speed_mps
     sensor_timeout: 0.5   # s without sonar -> throttle 0
     sensor_offset: 0.0    # m, sonar reading minus this = real gap
+    kf_q_vrel: 3.0 # märker snabbare när ledaren ändrar fart (standard 1.0)
