@@ -12,8 +12,8 @@ Run on the car (no colcon build needed), with these nodes running first:
     ros2 run follower distance3    --ros-args -r __ns:=/follower1
 Do NOT run the mpc / controller node at the same time.
 
-Example:
-    python3 step_test.py --car follower1 --u 0.40
+Example (kick at 0.55 to get rolling, then hold 0.42):
+    python3 step_test.py --car follower1 --kick 0.55 --u 0.42
 """
 import argparse
 import csv
@@ -51,6 +51,7 @@ class StepTest(Node):
         self.u = 0.0
         self.rows = []
         self.done = False
+        self.close_count = 0
         self.aborted = ''
         self.t0 = time.monotonic()
         self.timer = self.create_timer(1.0 / a.rate, self.step)
@@ -74,14 +75,18 @@ class StepTest(Node):
         a = self.a
         if t < a.pre:
             u = 0.0
+        elif t < a.pre + a.kick_time and a.kick > 0:
+            u = a.kick                  # short kick to break static friction
         elif t < a.pre + a.t_on:
             u = a.u
         else:
             u = 0.0
 
-        # Safety: cut throttle if too close to the wall
-        if (not a.no_sonar and not math.isnan(self.dist) and self.dist < a.stop_dist
-                and u > 0):
+        # Safety: cut throttle if too close to the wall (two readings in a row,
+        # so that a single false echo does not stop the test)
+        close = not a.no_sonar and not math.isnan(self.dist) and self.dist < a.stop_dist
+        self.close_count = self.close_count + 1 if close else 0
+        if self.close_count >= 2 and u > 0:
             u = 0.0
             if not self.aborted:
                 self.aborted = f'stop_dist reached at t={t:.2f}s'
@@ -108,8 +113,11 @@ def main():
     p.add_argument('--car', default='follower1', help='leader / follower1 / follower2')
     p.add_argument('--u', type=float, required=True, help='throttle step (0..1)')
     p.add_argument('--pre', type=float, default=1.0, help='neutral time before step [s]')
-    p.add_argument('--t_on', type=float, default=2.5, help='step duration [s]')
-    p.add_argument('--t_off', type=float, default=3.0, help='coast time after step [s]')
+    p.add_argument('--t_on', type=float, default=3.5, help='throttle-on time incl. kick [s]')
+    p.add_argument('--t_off', type=float, default=2.5, help='coast time after step [s]')
+    p.add_argument('--kick', type=float, default=0.0,
+                   help='throttle for the first kick_time seconds (breaks static friction)')
+    p.add_argument('--kick_time', type=float, default=0.6, help='kick duration [s]')
     p.add_argument('--rate', type=float, default=50.0, help='log/command rate [Hz]')
     p.add_argument('--stop_dist', type=float, default=0.60, help='safety stop [m]')
     p.add_argument('--no_sonar', action='store_true', help='car has no front sonar')
