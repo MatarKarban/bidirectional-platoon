@@ -29,6 +29,13 @@ class Pixy2SpiNode(Node):
         self.declare_parameter('min_ratio', 1.3)
         self.declare_parameter('max_ratio', 3.0)
         self.declare_parameter('min_area', 300)
+        # Steering tuning
+        self.declare_parameter('x_center', 158.0)     # pixel that means straight ahead
+        self.declare_parameter('gain', 1.0)           # 1.0 = same as before
+        self.declare_parameter('max_steer', 20.0)     # max degrees away from straight
+        self.declare_parameter('lost_timeout', 0.5)   # s without target -> wheels straight
+        self.last_seen = self.get_clock().now()
+        self.lost_sent = False
 
         # Statistics, logged every 2 s so you can see why tracking drops out
         self.stats = {'ok': 0, 'no_target': 0, 'busy': 0, 'bad_packet': 0, 'filtered': 0}
@@ -73,15 +80,28 @@ class Pixy2SpiNode(Node):
             self.get_logger().warn(f"SPI error: {e}", throttle_duration_sec=2.0)
             return
 
+        ok = False
         if ptype is None:
             self.stats['bad_packet'] += 1
         elif ptype == TYPE_ERROR:
             self.stats['busy'] += 1
+            return                              # no new frame, keep the last command
         elif ptype == TYPE_BLOCKS:
             if len(payload) >= BLOCK_SIZE:
-                self.handle_block(payload)
+                ok = self.handle_block(payload)
             else:
-                self.stats['no_target'] += 1   # Pixy sees nothing with signature 1
+                self.stats['no_target'] += 1    # Pixy sees nothing with signature 1
+
+        now = self.get_clock().now()
+        if ok:
+            self.last_seen = now
+            self.lost_sent = False
+        elif not self.lost_sent and \
+                (now - self.last_seen).nanoseconds * 1e-9 > self.get_parameter('lost_timeout').value:
+            msg = Float32()
+            msg.data = 30.0                     # target lost -> wheels straight
+            self.publisher_.publish(msg)
+            self.lost_sent = True
 
     # ---------- Logic ----------
 
@@ -94,10 +114,15 @@ class Pixy2SpiNode(Node):
             if not (self.get_parameter('min_ratio').value <= ratio <= self.get_parameter('max_ratio').value) \
                     or area < self.get_parameter('min_area').value:
                 self.stats['filtered'] += 1
-                return
+                return False
 
-        control_val = x / self.max_turn_pixy * self.max_turn_angle
-        control_val = self.max_turn_angle - control_val + self.offset_angle
+        # degrees the marker is to the right of straight ahead (60 deg over 315 px, as before)
+        steer = (x - self.get_parameter('x_center').value) * self.max_turn_angle / self.max_turn_pixy
+        steer *= self.get_parameter('gain').value
+        lim = self.get_parameter('max_steer').value
+        steer = max(-lim, min(lim, steer))
+
+        control_val = 30.0 - steer              # same convention as before: servo = 60 - control_val
 
         msg = Float32()
         msg.data = float(control_val)
@@ -105,6 +130,7 @@ class Pixy2SpiNode(Node):
         self.stats['ok'] += 1
 
         self.get_logger().debug(f"x={x} y={y} w={w} h={h} -> {control_val:.2f}")
+        return True
 
     def log_stats(self):
         self.get_logger().info(
