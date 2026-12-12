@@ -4,28 +4,28 @@
 /**:
   ros__parameters:
     # ---- vehicle model (throttle = value on <car>/motor_throttle) ----
-    K: 3.0                # m/s per unit throttle above dead zone
-    tau: 0.35             # s, time constant when driving
-    u_dead: 0.20          # throttle where the car stops moving (rolling)
-    u_start: 0.33         # throttle needed to start from standstill (must be < u_max)
-    u_max: 0.50           # max throttle = follower top speed (must beat the leader's top speed)
-    tau_coast: 1.0        # s, how fast THIS car slows down with no throttle
-    tau_coast_front: 0.8  # s, same for the car in front
+    K: 10.3220                # m/s per unit throttle above dead zone
+    tau: 0.5640             # s, time constant when driving
+    u_dead: 0.4040          # throttle where the car stops moving (rolling)
+    u_start: 0.4900         # throttle needed to start from standstill (must be < u_max)
+    u_max: 0.5200           # max throttle = follower top speed (must beat the leader's top speed)
+    tau_coast: 0.4390        # s, how fast THIS car slows down with no throttle
+    tau_coast_front: 0.4390  # s, same for the car in front
 
     # ---- MPC ----
-    Ts: 0.10              # s, sample time = sonar rate (~10 Hz)
+    Ts: 0.1000              # s, sample time = sonar rate (~10 Hz)
     Np: 20                # horizon steps (2.0 s)
-    d_ref: 0.30           # m, desired gap at standstill
-    h: 0.40               # s, time headway: desired gap = d_ref + h * v (own speed)
-    d_safe: 0.18          # m, minimum gap (soft constraint)
-    d_crit: 0.08          # m, emergency stop (throttle cut)
-    q: 100.0              # gap error weight (lower = calmer)
-    wv: 20.0              # velocity difference weight (higher = more damping)
-    hp: 0.5               # SPAV asymmetry (only with a rear sensor)
-    rho: 5.0              # stay close to the throttle that holds the leader's speed
-    sig: 150.0            # throttle change weight (higher = smoother)
-    dw_max: 0.03          # max throttle increase per sample
-    start_margin: 0.04    # m, standing still: start only if gap > desired + this
+    d_ref: 0.1500           # m, desired gap at standstill
+    h: 0.3000               # s, time headway: desired gap = d_ref + h * v (own speed)
+    d_safe: 0.1000          # m, minimum gap (soft constraint)
+    d_crit: 0.0600          # m, emergency stop (throttle cut)
+    q: 100.0000              # gap error weight (lower = calmer)
+    wv: 20.0000              # velocity difference weight (higher = more damping)
+    hp: 0.5000               # SPAV asymmetry (only with a rear sensor)
+    rho: 5.0000              # stay close to the throttle that holds the leader's speed
+    sig: 150.0000            # throttle change weight (higher = smoother)
+    dw_max: 0.0300          # max throttle increase per sample
+    start_margin: 0.0500    # m, standing still: start only if gap > desired + this
     
 
     # ---- braking with the ESC (reverse signal) ----
@@ -34,12 +34,12 @@
     brake_level: 0.5      # reverse command while braking (0..1)
 
     # ---- sensors and estimation ----
-    sens_sigma: 0.010     # m, sonar noise
-    Lv: 0.20              # speed observer: trust in encoder (lower = smoother)
-    Ld: 0.05              # model-error estimator gain
+    sens_sigma: 0.0100     # m, sonar noise
+    Lv: 0.2000              # speed observer: trust in encoder (lower = smoother)
+    Ld: 0.0500              # model-error estimator gain
     front_topic: sonar_dist
     rear_topic: ''
     speed_topic: encoder_speed_mps
-    sensor_timeout: 0.5   # s without sonar -> throttle 0
-    sensor_offset: 0.0    # m, sonar reading minus this = real gap
-    kf_q_vrel: 3.0 # märker snabbare när ledaren ändrar fart (standard 1.0)
+    sensor_timeout: 0.5000   # s without sonar -> throttle 0
+    sensor_offset: 0.0000    # m, sonar reading minus this = real gap
+    kf_q_vrel: 3.0000 # märker snabbare när ledaren ändrar fart (standard 1.0)
