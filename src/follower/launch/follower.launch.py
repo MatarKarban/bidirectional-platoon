@@ -40,7 +40,7 @@ def generate_launch_description():
              condition=UnlessCondition(use_mpc2)),
         node('motor_driver', [{'max_power_limit': 0.40, 'max_pwm': 1650}]),
         node('pixy2_driver'),
-        node('servo_driver'),
+        node('servo_driver', [{'middle_offset': -12.0}]),
         node('speed'),
     ]
     return LaunchDescription(args + nodes)
