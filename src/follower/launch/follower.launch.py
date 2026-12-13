@@ -39,7 +39,7 @@ def generate_launch_description():
         node('mpc', [{'front_car': front, 'max_throttle': 0.60, 'start_throttle_max': 0.65}],
              condition=UnlessCondition(use_mpc2)),
         node('motor_driver', [{'max_power_limit': 0.40, 'max_pwm': 1650}]),
-        node('pixy2_driver'),
+        node('pixy2_driver',[{'x_center': 179.0}] ),
         node('servo_driver', [{'middle_offset': -12.0}]),
         node('speed'),
     ]
