@@ -40,7 +40,7 @@ class ServoController(Node):
             self.get_logger().info(f'Servo initialized on GPIO {self.pin}')
         
             # Set servo to middle position on startup
-            middle_angle = (self.min_angle + self.max_angle) / 2 + seld.middle_offset
+            middle_angle = (self.min_angle + self.max_angle) / 2 + self.middle_offset
             self.servo.angle = middle_angle
             self.get_logger().info(f'Servo set to middle position: {middle_angle:.2f}°')
         except Exception as e:
