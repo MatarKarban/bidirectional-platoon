@@ -2,15 +2,21 @@
 # Tuned for smooth driving. Replace K, tau, u_dead, u_start, tau_coast with
 # your step-test results when you have them.
 /**:
-  ros__parameters:
-    # ---- vehicle model (throttle = value on <car>/motor_throttle) ----
-    K: 10.3220                # m/s per unit throttle above dead zone
-    tau: 0.5640             # s, time constant when driving
-    u_dead: 0.4040          # throttle where the car stops moving (rolling)
-    u_start: 0.4900         # throttle needed to start from standstill (must be < u_max)
-    u_max: 0.5200           # max throttle = follower top speed (must beat the leader's top speed)
-    tau_coast: 0.4390        # s, how fast THIS car slows down with no throttle
-    tau_coast_front: 0.4390  # s, same for the car in front
+  # ros__parameters:
+  #   # ---- vehicle model (throttle = value on <car>/motor_throttle) ----
+  #   K: 10.3220                # m/s per unit throttle above dead zone
+  #   tau: 0.5640             # s, time constant when driving
+  #   u_dead: 0.4040          # throttle where the car stops moving (rolling)
+  #   u_start: 0.4900         # throttle needed to start from standstill (must be < u_max)
+  #   u_max: 0.5200           # max throttle = follower top speed (must beat the leader's top speed)
+  #   tau_coast: 0.4390        # s, how fast THIS car slows down with no throttle
+  #   tau_coast_front: 0.4390  # s, same for the car in front
+
+
+
+
+
+
 
     # ---- MPC ----
     Ts: 0.1000              # s, sample time = sonar rate (~10 Hz)
@@ -43,3 +49,23 @@
     sensor_timeout: 0.5000   # s without sonar -> throttle 0
     sensor_offset: 0.0000    # m, sonar reading minus this = real gap
     kf_q_vrel: 3.0000 # märker snabbare när ledaren ändrar fart (standard 1.0)
+
+/follower1/mpc2:
+  ros__parameters:
+    K: 10.3220
+    tau: 0.5640
+    u_dead: 0.4040
+    u_start: 0.4900
+    u_max: 0.5200
+    tau_coast: 0.4390
+    tau_coast_front: 0.4390
+
+/follower2/mpc2:
+  ros__parameters:
+    K: 20.7060
+    tau: 0.8780
+    u_dead: 0.3840
+    u_start: 0.4000
+    u_max: 0.4500
+    tau_coast: 0.5500
+    tau_coast_front: 0.4390
