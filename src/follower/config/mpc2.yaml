@@ -2,7 +2,7 @@
 # Tuned for smooth driving. Replace K, tau, u_dead, u_start, tau_coast with
 # your step-test results when you have them.
 /**:
-  # ros__parameters:
+   ros__parameters:
   #   # ---- vehicle model (throttle = value on <car>/motor_throttle) ----
   #   K: 10.3220                # m/s per unit throttle above dead zone
   #   tau: 0.5640             # s, time constant when driving
