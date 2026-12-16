@@ -3,7 +3,7 @@
 # your step-test results when you have them.
 /**:
    ros__parameters:
-  #   # ---- vehicle model (throttle = value on <car>/motor_throttle) ----
+  #   # Vehicle model parameters (step test)
   #   K: 10.3220                # m/s per unit throttle above dead zone
   #   tau: 0.5640             # s, time constant when driving
   #   u_dead: 0.4040          # throttle where the car stops moving (rolling)
@@ -12,13 +12,7 @@
   #   tau_coast: 0.4390        # s, how fast THIS car slows down with no throttle
   #   tau_coast_front: 0.4390  # s, same for the car in front
 
-
-
-
-
-
-
-    # ---- MPC ----
+    # MPC controller
     Ts: 0.1000              # s, sample time = sonar rate (~10 Hz)
     Np: 20                # horizon steps (2.0 s)
     d_ref: 0.1500           # m, desired gap at standstill
@@ -32,14 +26,8 @@
     sig: 150.0000            # throttle change weight (higher = smoother)
     dw_max: 0.0300          # max throttle increase per sample
     start_margin: 0.0500    # m, standing still: start only if gap > desired + this
-    
 
-    # ---- braking with the ESC (reverse signal) ----
-    use_brake: false      # turn on when driving is smooth and the brake test passed
-    d_brake: 0.12         # m, brake if the gap gets smaller than this while moving
-    brake_level: 0.5      # reverse command while braking (0..1)
-
-    # ---- sensors and estimation ----
+    # sensors and estimators
     sens_sigma: 0.0100     # m, sonar noise
     Lv: 0.2000              # speed observer: trust in encoder (lower = smoother)
     Ld: 0.0500              # model-error estimator gain
@@ -47,11 +35,11 @@
     rear_topic: ''
     speed_topic: encoder_speed_mps
     sensor_timeout: 0.5000   # s without sonar -> throttle 0
-    sensor_offset: 0.0000    # m, sonar reading minus this = real gap
+    sensor_offset: 0.0000    # m
     kf_q_vrel: 3.0000 # märker snabbare när ledaren ändrar fart (standard 1.0)
 
 /follower1/mpc2:
-  ros__parameters:
+  ros__parameters:    # Vehicle model parameters for follower1 (nr 52)
     K: 10.3220
     tau: 0.5640
     u_dead: 0.4040
@@ -61,7 +49,7 @@
     tau_coast_front: 0.4390
 
 /follower2/mpc2:
-  ros__parameters:
+  ros__parameters:    # Vehicle model parameters for follower2 (nr 110)
     K: 20.7060
     tau: 0.8780
     u_dead: 0.3840
