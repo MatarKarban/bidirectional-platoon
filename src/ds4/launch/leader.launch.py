@@ -64,5 +64,6 @@ def generate_launch_description():
         node1,
         node2,
         node3,
-        node4
+        node4,
+        node5
     ])
