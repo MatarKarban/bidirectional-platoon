@@ -18,7 +18,7 @@ Design (same as platoon_mpc_sim.m):
   * Safety: sensor timeout, emergency stop below d_crit, QP failure -> coast.
 
 Solver: small built-in interior-point QP solver (numpy only, exact and
-fast for this problem size). OSQP was too inaccurate here.
+fast for this problem size). Own solver here
 
 The controller core (class PlatoonMPC) does not need ROS, so it can be
 tested offline with sim_mpc2.py.
