@@ -5,3 +5,4 @@ __pycache__/
 step_data/
 *.bag
 rosbag2_*/
+record_run/
