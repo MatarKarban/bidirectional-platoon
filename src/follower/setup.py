@@ -28,15 +28,11 @@ setup(
     entry_points={
         'console_scripts': [
             'servo_driver = follower.servo_driver:main',
-            'distance = follower.distance:main',
             'distance3 = follower.distance3:main',
             'motor_driver = follower.motor_driver:main',
-            'controller = follower.controller:main',
             'motor_teleop = follower.motor_teleop:main',
-            'motor_test = follower.motor_test:main',
             'mpc = follower.mpc:main',
             'mpc2 = follower.mpc2:main',
-            'camera = follower.camera:main',
             'pixy2_driver = follower.pixy2_driver:main',
             'speed = follower.speed:main',
         ],
