@@ -49,6 +49,16 @@ def generate_launch_description():
         # ]
     )
 
+    node5 = Node(
+        package='ds4',       # Can be the same package as Node 1
+        executable='speed',
+        name='speed',
+        namespace='speed',
+        output='screen',
+        
+    )
+
+
     # --- RETURN LAUNCH DESCRIPTION ---
     return LaunchDescription([
         node1,
