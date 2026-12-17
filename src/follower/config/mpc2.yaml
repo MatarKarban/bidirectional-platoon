@@ -43,7 +43,7 @@
     K: 10.3220
     tau: 0.5640
     u_dead: 0.4040
-    u_start: 0.4900
+    u_start: 0.5000
     u_max: 0.5200
     tau_coast: 0.4390
     tau_coast_front: 0.4390
