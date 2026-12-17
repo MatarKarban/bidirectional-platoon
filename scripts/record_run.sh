@@ -37,8 +37,16 @@ done
 # what was used in this run
 date > "$dir/info.txt"
 git -C ~/bidirectional-platoon rev-parse --short HEAD > "$dir/git_commit.txt"
-ros2 param dump /follower1/mpc2 > "$dir/follower1_mpc2_params.yaml" || echo "no params from follower1"
-ros2 param dump /follower2/mpc2 > "$dir/follower2_mpc2_params.yaml" || echo "no params from follower2"
+
+for car in follower1 follower2; do
+  f="$dir/${car}_mpc2_params.yaml"
+  for try in 1 2 3; do
+    ros2 param dump /$car/mpc2 > "$f" 2>/dev/null && [ -s "$f" ] && break
+    sleep 2
+  done
+  [ -s "$f" ] || echo "WARNING: no params from $car"
+done
+
 
 echo "Recording $name - press Ctrl+C when the cars have stopped"
 ros2 bag record -o "$dir/bag" "${topics[@]}"
