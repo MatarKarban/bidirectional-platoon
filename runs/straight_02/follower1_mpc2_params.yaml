@@ -1,0 +1,43 @@
+/follower1/mpc2:
+  ros__parameters:
+    K: 10.322
+    Ld: 0.05
+    Lv: 0.2
+    Np: 20
+    Ts: 0.1
+    brake_level: 0.5
+    d_brake: 0.12
+    d_crit: 0.06
+    d_max: 0.1
+    d_ref: 0.15
+    d_safe: 0.1
+    dw_max: 0.03
+    front_topic: sonar_dist
+    gate: 0.3
+    h: 0.3
+    hp: 0.5
+    kf_q_vrel: 3.0
+    mu_f: 100000.0
+    mu_r: 1000.0
+    q: 100.0
+    rear_topic: /follower2/sonar_dist
+    rho: 5.0
+    sens_sigma: 0.01
+    sensor_offset: 0.0
+    sensor_timeout: 0.5
+    sig: 150.0
+    speed_topic: encoder_speed_mps
+    start_margin: 0.05
+    start_type_description_service: true
+    stop_margin: 0.03
+    tau: 0.564
+    tau_coast: 0.439
+    tau_coast_front: 0.439
+    u_dead: 0.404
+    u_max: 0.52
+    u_start: 0.5
+    use_brake: false
+    use_sim_time: false
+    v_stand: 0.05
+    wv: 20.0
+
