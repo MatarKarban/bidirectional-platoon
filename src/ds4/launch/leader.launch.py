@@ -53,7 +53,7 @@ def generate_launch_description():
         package='ds4',       # Can be the same package as Node 1
         executable='speed',
         name='speed',
-        namespace='speed',
+        namespace='leader',
         output='screen',
         
     )
