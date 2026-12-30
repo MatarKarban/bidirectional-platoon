@@ -41,15 +41,58 @@ class JoystickController(Node):
         self.current_angle = 30
 
         # Steering feel (can be changed while driving with "ros2 param set /ds4_pub ...")
-        self.declare_parameter('deadzone', 0.08)     # stick movement that is ignored
+        self.declare_parameter('deadzone', 0.12)     # stick movement that is ignored
         self.declare_parameter('expo', 1.0)          # 1.0 = linear, 1.5 = weaker near the centre (old)
         self.declare_parameter('joy_timeout', 0.5)   # s without joystick data -> stop
+
+        # Snapback filter: when the stick is released quickly, its spring throws it
+        # past the centre for a moment. A steering command to the opposite side is
+        # therefore ignored until it has lasted this long (or is clearly on purpose).
+        self.declare_parameter('snapback_time', 0.15)   # s, 0.0 = filter off
+        self.declare_parameter('snapback_limit', 0.8)   # larger stick movement passes at once
+        self.declare_parameter('steer_rate', 250.0)     # max servo speed, units per second
+        self.last_side = 0          # last accepted side: 1 left, -1 right
+        self.last_side_t = None     # when the stick was last on that side
+        self.opp_since = None       # when the stick went to the opposite side
+        self.target_angle = 30.0
+        self.steer_dt = 0.02
+        self.steer_timer = self.create_timer(self.steer_dt, self.update_steering)
 
         # Watchdog: without it the car keeps its last steering and throttle
         # if the joystick data stops.
         self.last_joy = None
         self.lost = False
         self.watchdog = self.create_timer(0.1, self.check_joy)
+
+    def now_s(self):
+        return self.get_clock().now().nanoseconds * 1e-9
+
+    def snapback(self, axis_val, deadzone):
+        """Return the stick value, or 0.0 while it looks like spring snapback."""
+        now = self.now_s()
+        hold = self.get_parameter('snapback_time').value
+        side = 0 if abs(axis_val) <= deadzone else (1 if axis_val > 0 else -1)
+        if side == 0:
+            self.opp_since = None
+            return axis_val
+        recent = self.last_side_t is not None and now - self.last_side_t < 0.5
+        if side == -self.last_side and recent \
+                and abs(axis_val) < self.get_parameter('snapback_limit').value:
+            if self.opp_since is None:
+                self.opp_since = now
+            if now - self.opp_since < hold:
+                return 0.0
+        self.last_side, self.last_side_t, self.opp_since = side, now, None
+        return axis_val
+
+    def update_steering(self):
+        """50 Hz: move smoothly to the wanted angle and publish it."""
+        if self.last_joy is None:
+            return
+        step = self.get_parameter('steer_rate').value * self.steer_dt
+        diff = self.target_angle - self.current_angle
+        self.current_angle += max(-step, min(step, diff))
+        self.servo_publisher.publish(Float32(data=float(self.current_angle)))
 
     def check_joy(self):
         if self.last_joy is None:
@@ -59,7 +102,7 @@ class JoystickController(Node):
             if not self.lost:
                 self.get_logger().error('No joystick data - throttle 0, wheels straight')
                 self.lost = True
-            self.servo_publisher.publish(Float32(data=30.0))
+            self.target_angle = 30.0
             self.motor_publisher.publish(Float32(data=0.0))
             self.reverse_publisher.publish(Float32(data=0.0))
 
@@ -73,6 +116,7 @@ class JoystickController(Node):
         if len(msg.axes) > 0:
             axis_val = msg.axes[0]
             deadzone = self.get_parameter('deadzone').value
+            axis_val = self.snapback(axis_val, deadzone)
             mid = (self.min_servo_angle + self.max_servo_angle) / 2
             half = (self.max_servo_angle - self.min_servo_angle) / 2
 
@@ -80,13 +124,9 @@ class JoystickController(Node):
                 # rescale so steering starts smoothly just outside the deadzone
                 x = (abs(axis_val) - deadzone) / (1 - deadzone)
                 x = min(x, 1.0) ** self.get_parameter('expo').value
-                self.current_angle = mid + half * x * (1 if axis_val > 0 else -1)
+                self.target_angle = mid + half * x * (1 if axis_val > 0 else -1)
             else:
-                self.current_angle = mid
-
-            servo_msg = Float32()
-            servo_msg.data = float(self.current_angle)
-            self.servo_publisher.publish(servo_msg)
+                self.target_angle = mid
 
         # --- 2. FORWARD MOTOR CONTROL (R2 Trigger - Axis 5) ---
         throttle_fwd = 0.0
