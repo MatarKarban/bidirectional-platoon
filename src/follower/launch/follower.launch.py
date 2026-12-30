@@ -28,7 +28,7 @@ def generate_launch_description():
         DeclareLaunchArgument('front', default_value='leader'),
         DeclareLaunchArgument('rear', default_value=''),
         DeclareLaunchArgument('offset', default_value='-12.0'),
-        DeclareLaunchArgument('x_center', default_value='179.0'),
+        DeclareLaunchArgument('x_center', default_value =PythonExpression(["'158.0' if '", LaunchConfiguration('car'), "' == 'follower2' else '179.0'"])),
         DeclareLaunchArgument('controller', default_value='mpc2',
                               description="'mpc2' (new) or 'mpc' (previous group)"),
     ]
