@@ -43,6 +43,7 @@ class JoystickController(Node):
         # Steering feel (can be changed while driving with "ros2 param set /ds4_pub ...")
         self.declare_parameter('deadzone', 0.12)     # stick movement that is ignored
         self.declare_parameter('expo', 1.0)          # 1.0 = linear, 1.5 = weaker near the centre (old)
+        self.declare_parameter('max_steer', 30.0)    # max steering from straight, 0-30 (lower if the servo hits its end stop)
         self.declare_parameter('joy_timeout', 0.5)   # s without joystick data -> stop
 
         # Snapback filter: when the stick is released quickly, its spring throws it
@@ -118,7 +119,7 @@ class JoystickController(Node):
             deadzone = self.get_parameter('deadzone').value
             axis_val = self.snapback(axis_val, deadzone)
             mid = (self.min_servo_angle + self.max_servo_angle) / 2
-            half = (self.max_servo_angle - self.min_servo_angle) / 2
+            half = max(0.0, min(30.0, self.get_parameter('max_steer').value))
 
             if abs(axis_val) > deadzone:
                 # rescale so steering starts smoothly just outside the deadzone
