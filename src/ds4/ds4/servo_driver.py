@@ -56,6 +56,9 @@ class ServoController(Node):
             10)
         
     def listener_callback(self, msg):
+        # read every time, so the trim can be changed while driving:
+        #   ros2 param set /servo_driver middle_offset 4.0
+        self.middle_offset = self.get_parameter('middle_offset').value
         target_angle = 60 - msg.data + self.middle_offset
         
         
@@ -65,7 +68,7 @@ class ServoController(Node):
             self.servo.angle = target_angle
      
             
-            self.get_logger().info(f'Angle: {target_angle:.2f}°')
+            self.get_logger().info(f'Angle: {target_angle:.2f}°', throttle_duration_sec=1.0)
 
 
     def cleanup(self):
